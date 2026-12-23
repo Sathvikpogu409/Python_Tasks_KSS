@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Management System | MySQL</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="app-background"></div>
+    <div class="container">
+        <header>
+            <h1>Student Management System</h1>
+            <p>Manage student details with FastAPI and MySQL.</p>
+        </header>
+
+        <section class="glass-card">
+            <h2 id="formTitle">Add Student</h2>
+            <form id="studentForm">
+                <input type="hidden" id="studentId">
+                <div class="form-grid">
+                    <label>Name
+                        <input id="name" type="text" maxlength="255" placeholder="Student name" required>
+                    </label>
+                    <label>Age
+                        <input id="age" type="number" min="1" placeholder="Age" required>
+                    </label>
+                    <label>Course
+                        <input id="course" type="text" maxlength="255" placeholder="Course" required>
+                    </label>
+                    <label>Marks
+                        <input id="marks" type="number" min="0" step="0.01" placeholder="Marks" required>
+                    </label>
+                </div>
+                <div class="form-actions">
+                    <button class="primary-btn" id="submitBtn" type="submit">Add Student</button>
+                    <button class="secondary-btn hidden" id="cancelBtn" type="button">Cancel</button>
+                </div>
+                <p id="statusMessage" aria-live="polite"></p>
+            </form>
+        </section>
+
+        <section class="glass-card records-card">
+            <div class="section-heading">
+                <h2>Student Records</h2>
+                <button class="secondary-btn" id="refreshBtn" type="button">Refresh</button>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th><th>Name</th><th>Age</th><th>Course</th><th>Marks</th><th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="studentTable">
+                        <tr><td colspan="6">Loading student records...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        const API_URL = "http://127.0.0.1:8000/students";
+        const form = document.getElementById("studentForm");
+        const table = document.getElementById("studentTable");
+        const statusMessage = document.getElementById("statusMessage");
+        const studentId = document.getElementById("studentId");
+
+        function showMessage(message, isError = false) {
+            statusMessage.textContent = message;
+            statusMessage.className = isError ? "error" : "success";
+        }
+
+        async function requestApi(url, options = {}) {
+            const response = await fetch(url, {
+                ...options,
+                headers: {
+                    "Content-Type": "application/json",
+                    ...(options.headers || {})
+                }
+            });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                throw new Error(data.detail || "Request failed. Check the backend.");
+            }
+            return data;
+        }
+
+        async function loadStudents() {
+            try {
+                const result = await requestApi(API_URL);
+                const students = result.data || [];
+                table.innerHTML = "";
+
+                if (students.length === 0) {
+                    table.innerHTML = '<tr><td colspan="6" class="empty">No student records found.</td></tr>';
+                    return;
+                }
+
+                students.forEach(student => {
+                    const row = document.createElement("tr");
+                    [student.id, student.name, student.age, student.course, student.marks].forEach(value => {
+                        const cell = document.createElement("td");
+                        cell.textContent = value;
+                        row.appendChild(cell);
+                    });
+
+                    const actions = document.createElement("td");
+                    actions.className = "row-actions";
+
+                    const editButton = document.createElement("button");
+                    editButton.type = "button";
+                    editButton.className = "small-btn edit-btn";
+                    editButton.textContent = "Edit";
+                    editButton.addEventListener("click", () => startEdit(student));
+
+                    const deleteButton = document.createElement("button");
+                    deleteButton.type = "button";
+                    deleteButton.className = "small-btn delete-btn";
+                    deleteButton.textContent = "Delete";
+                    deleteButton.addEventListener("click", () => deleteStudent(student.id));
+
+                    actions.append(editButton, deleteButton);
+                    row.appendChild(actions);
+                    table.appendChild(row);
+                });
+            } catch (error) {
+                table.innerHTML = '<tr><td colspan="6" class="empty">Could not load records.</td></tr>';
+                showMessage(error.message, true);
+            }
+        }
+
+        function startEdit(student) {
+            studentId.value = student.id;
+            document.getElementById("name").value = student.name;
+            document.getElementById("age").value = student.age;
+            document.getElementById("course").value = student.course;
+            document.getElementById("marks").value = student.marks;
+            document.getElementById("formTitle").textContent = "Update Student";
+            document.getElementById("submitBtn").textContent = "Save Changes";
+            document.getElementById("cancelBtn").classList.remove("hidden");
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+        function resetForm() {
+            form.reset();
+            studentId.value = "";
+            document.getElementById("formTitle").textContent = "Add Student";
+            document.getElementById("submitBtn").textContent = "Add Student";
+            document.getElementById("cancelBtn").classList.add("hidden");
+        }
+
+        form.addEventListener("submit", async event => {
+            event.preventDefault();
+            const payload = {
+                name: document.getElementById("name").value.trim(),
+                age: Number(document.getElementById("age").value),
+                course: document.getElementById("course").value.trim(),
+                marks: Number(document.getElementById("marks").value)
+            };
+
+            if (!payload.name || !payload.course || payload.age < 1 || payload.marks < 0) {
+                showMessage("Please enter valid student details.", true);
+                return;
+            }
+
+            try {
+                if (studentId.value) {
+                    await requestApi(`${API_URL}/${studentId.value}`, {
+                        method: "PUT",
+                        body: JSON.stringify(payload)
+                    });
+                    showMessage("Student updated successfully.");
+                } else {
+                    await requestApi(API_URL, {
+                        method: "POST",
+                        body: JSON.stringify(payload)
+                    });
+                    showMessage("Student added successfully.");
+                }
+                resetForm();
+                await loadStudents();
+            } catch (error) {
+                showMessage(error.message, true);
+            }
+        });
+
+        async function deleteStudent(id) {
+            if (!confirm("Are you sure you want to delete this student?")) return;
+            try {
+                await requestApi(`${API_URL}/${id}`, { method: "DELETE" });
+                showMessage("Student deleted successfully.");
+                await loadStudents();
+            } catch (error) {
+                showMessage(error.message, true);
+            }
+        }
+
+        document.getElementById("cancelBtn").addEventListener("click", resetForm);
+        document.getElementById("refreshBtn").addEventListener("click", loadStudents);
+        loadStudents();
+    </script>
+</body>
+</html>
