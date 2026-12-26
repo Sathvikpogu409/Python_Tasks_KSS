@@ -1,71 +1,49 @@
-# ============================================================
-# STUDENT MANAGEMENT SYSTEM - FastAPI + MySQL
-# Backend API with CRUD operations
-# ============================================================
-
+"""
+StudentHub MySQL API.
+Uses the same /api/students contract as the original StudentHub interface.
+"""
 import os
-
 from fastapi import FastAPI, HTTPException, Depends
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
-from sqlalchemy import create_engine, Column, Integer, String, Float
-from sqlalchemy.orm import declarative_base, sessionmaker, Session
+from pydantic import BaseModel, Field, ConfigDict
+from sqlalchemy import create_engine, String, Integer, select
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker, Session
 
-# 1. FastAPI application
-app = FastAPI(title="Student Management System")
-
-# Allow the Flask page (port 5001) to call this API (port 8000).
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["http://127.0.0.1:5001", "http://localhost:5001"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
-# 2. MySQL database configuration
-# Replace YOUR_PASSWORD with your MySQL root password.
-# If the password contains special URL characters (for example @),
-# URL-encode those characters. Alternatively, set DATABASE_URL
-# as an environment variable before starting the backend.
 DATABASE_URL = os.getenv(
     "DATABASE_URL",
-    "mysql+pymysql://root:Sathvik%40123@localhost:3306/student_db"
+    "mysql+pymysql://root:Sathvik%40123@127.0.0.1:3306/student_db"
 )
+engine = create_engine(DATABASE_URL, pool_pre_ping=True, pool_recycle=3600)
+SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
-engine = create_engine(DATABASE_URL, pool_pre_ping=True)
+class Base(DeclarativeBase):
+    pass
 
-SessionLocal = sessionmaker(
-    autocommit=False,
-    autoflush=False,
-    bind=engine
-)
-
-Base = declarative_base()
-
-# 3. MySQL table model
 class StudentDB(Base):
     __tablename__ = "students"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    name: Mapped[str] = mapped_column(String(80), nullable=False)
+    age: Mapped[int] = mapped_column(Integer, nullable=False)
+    department: Mapped[str] = mapped_column(String(80), nullable=False)
+    gender: Mapped[str] = mapped_column(String(30), nullable=False)
 
-    id = Column(Integer, primary_key=True, index=True, autoincrement=True)
-    name = Column(String(255), nullable=False)
-    age = Column(Integer, nullable=False)
-    course = Column(String(255), nullable=False)
-    marks = Column(Float, nullable=False)
+class StudentInput(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+    name: str = Field(min_length=1, max_length=80)
+    age: int = Field(ge=1, le=120)
+    department: str = Field(min_length=1, max_length=80)
+    gender: str
 
-# Create the students table if it does not already exist.
-# Create the student_db database itself in MySQL Workbench first.
-Base.metadata.create_all(bind=engine)
+    @classmethod
+    def validate_gender(cls, value):
+        return value
 
-# 4. Pydantic request schema
-# MySQL generates the student ID automatically.
-class Student(BaseModel):
-    name: str
-    age: int
-    course: str
-    marks: float
+app = FastAPI(title="StudentHub MySQL API", version="1.0.0")
+app.add_middleware(
+    CORSMiddleware, allow_origins=["http://127.0.0.1:5001", "http://localhost:5001"],
+    allow_credentials=True, allow_methods=["*"], allow_headers=["*"]
+)
 
-# 5. Database session dependency
 def get_db():
     db = SessionLocal()
     try:
@@ -73,94 +51,60 @@ def get_db():
     finally:
         db.close()
 
-# Convert a database student into a JSON-friendly dictionary.
-def student_to_dict(student):
-    return {
-        "id": student.id,
-        "name": student.name,
-        "age": student.age,
-        "course": student.course,
-        "marks": student.marks
-    }
+def as_dict(row):
+    return {"id": row.id, "name": row.name, "age": row.age,
+            "department": row.department, "gender": row.gender}
 
-# 6. Home route
+def validate_gender(data):
+    if data.gender not in ("Male", "Female", "Other", "Prefer not to say"):
+        raise HTTPException(status_code=400, detail="Choose a valid gender.")
+
+@app.on_event("startup")
+def startup():
+    # The student_db database must exist in MySQL before this table can be created.
+    Base.metadata.create_all(bind=engine)
+
 @app.get("/")
 def home():
-    return {"message": "FastAPI + MySQL Student Management System"}
+    return {"message": "StudentHub MySQL API is running", "docs": "/docs"}
 
-# 7. CREATE - Add a new student
-@app.post("/students", status_code=201)
-def add_student(student: Student, db: Session = Depends(get_db)):
-    new_student = StudentDB(
-        name=student.name,
-        age=student.age,
-        course=student.course,
-        marks=student.marks
-    )
+@app.get("/api/students")
+def list_students(db: Session = Depends(get_db)):
+    rows = db.scalars(select(StudentDB).order_by(StudentDB.id.desc())).all()
+    return [as_dict(row) for row in rows]
 
-    db.add(new_student)
+@app.post("/api/students", status_code=201)
+def create_student(data: StudentInput, db: Session = Depends(get_db)):
+    validate_gender(data)
+    row = StudentDB(name=data.name, age=data.age, department=data.department, gender=data.gender)
+    db.add(row)
     db.commit()
-    db.refresh(new_student)
+    db.refresh(row)
+    return as_dict(row)
 
-    return {
-        "message": "Student added successfully",
-        "data": student_to_dict(new_student)
-    }
-
-# 8. READ ALL - Get all students
-@app.get("/students")
-def get_all_students(db: Session = Depends(get_db)):
-    students = db.query(StudentDB).order_by(StudentDB.id).all()
-
-    return {
-        "count": len(students),
-        "data": [student_to_dict(student) for student in students]
-    }
-
-# 9. READ ONE - Get a student by ID
-@app.get("/students/{id}")
-def get_student(id: int, db: Session = Depends(get_db)):
-    student = db.query(StudentDB).filter(StudentDB.id == id).first()
-
-    if student is None:
+@app.put("/api/students/{student_id}")
+def update_student(student_id: int, data: StudentInput, db: Session = Depends(get_db)):
+    validate_gender(data)
+    row = db.get(StudentDB, student_id)
+    if row is None:
         raise HTTPException(status_code=404, detail="Student not found")
-
-    return student_to_dict(student)
-
-# 10. UPDATE - Update student details
-@app.put("/students/{id}")
-def update_student(
-    id: int,
-    updated_student: Student,
-    db: Session = Depends(get_db)
-):
-    student = db.query(StudentDB).filter(StudentDB.id == id).first()
-
-    if student is None:
-        raise HTTPException(status_code=404, detail="Student not found")
-
-    student.name = updated_student.name
-    student.age = updated_student.age
-    student.course = updated_student.course
-    student.marks = updated_student.marks
-
+    row.name, row.age = data.name, data.age
+    row.department, row.gender = data.department, data.gender
     db.commit()
-    db.refresh(student)
+    db.refresh(row)
+    return as_dict(row)
 
-    return {
-        "message": "Student updated successfully",
-        "data": student_to_dict(student)
-    }
-
-# 11. DELETE - Delete a student by ID
-@app.delete("/students/{id}")
-def delete_student(id: int, db: Session = Depends(get_db)):
-    student = db.query(StudentDB).filter(StudentDB.id == id).first()
-
-    if student is None:
+@app.delete("/api/students/{student_id}")
+def delete_student(student_id: int, db: Session = Depends(get_db)):
+    row = db.get(StudentDB, student_id)
+    if row is None:
         raise HTTPException(status_code=404, detail="Student not found")
-
-    db.delete(student)
+    db.delete(row)
     db.commit()
-
     return {"message": "Student deleted successfully"}
+
+
+# Optional direct launch: useful when running this file with Python IDLE (F5).
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="127.0.0.1", port=8000, reload=False)

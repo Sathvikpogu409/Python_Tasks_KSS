@@ -1,35 +1,50 @@
-STUDENT MANAGEMENT SYSTEM
+STUDENTHUB — STUDENT MANAGEMENT SYSTEM
+======================================
 
-Project structure:
-- sample.py: FastAPI backend (CRUD API)
-- app.py: Flask frontend and API proxy
-- templates/index.html: User interface
-- static/style.css: Styling
-- requirements.txt: Required packages
+A redesigned, responsive student directory built with Python Flask, SQLite,
+HTML, CSS and JavaScript.
 
-SETUP (Windows CMD):
-1. Open CMD inside this Student_Management_System folder.
-2. Create environment:
-   python -m venv venv
-3. Activate:
-   venv\Scripts\activate
-4. Install packages:
-   python -m pip install -r requirements.txt
+FEATURES
+--------
+* Add student profiles with Name, Age, Department and Gender.
+* Display student details in a clean, responsive directory.
+* Search students by name as you type.
+* Shows "Student not found" when no name matches the search.
+* Edit records using the pencil icon.
+* Delete records using the dustbin icon (asks for confirmation).
+* Dashboard cards show total students and unique departments.
+* Click the Departments card to view each department and its student count.
+* View student details using the eye icon in each student row.
+* Open workspace information using the top-right profile icon.
+* The Directory Status card has been removed.
+* Data is stored in students.db and remains available after restarting.
 
-RUN BACKEND (CMD window 1):
-   python -m uvicorn sample:app --reload
+RUN ON WINDOWS (EASY METHOD)
+----------------------------
+1. Extract the ZIP file.
+2. Open the extracted Student_Management_Pro folder.
+3. Double-click run.bat.
+4. The first run creates a virtual environment and installs Flask.
+5. Your browser opens at http://127.0.0.1:5001.
 
-Keep this window open. Backend: http://127.0.0.1:8000
-API docs: http://127.0.0.1:8000/docs
+Keep the black command window open while using the website.
 
-RUN FRONTEND (CMD window 2):
-   Open another CMD in the same project folder.
-   venv\Scripts\activate
-   python app.py
+MANUAL RUN (OPTIONAL)
+---------------------
+Open Command Prompt in this folder and run:
 
-Frontend: http://127.0.0.1:5001
+    python -m venv venv
+    venv\Scripts\activate
+    python -m pip install -r requirements.txt
+    python app.py
 
-IMPORTANT:
-This version follows the uploaded sample.py and stores students in a Python list
-(in memory). Student records will be cleared when the FastAPI backend restarts.
-It does not use MySQL.
+Then open http://127.0.0.1:5001.
+
+NOTES
+-----
+* Requires Python 3.10 or newer.
+* Internet is required only for first-time package installation and for
+  loading the optional Google Fonts. The application itself runs locally.
+* Student data is saved in students.db in this folder.
+* To reset all records, stop the app and delete students.db. It will be
+  recreated automatically when the application starts.

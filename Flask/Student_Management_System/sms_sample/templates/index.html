@@ -3,158 +3,299 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Student Management System</title>
+  <meta name="theme-color" content="#101b35">
+  <title>StudentHub — Student Management</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-  <main class="container">
-    <header>
-      <h1>Student Management System</h1>
-      <p>Add, view, update and delete student records.</p>
-    </header>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="/">
+        <span class="brand-mark">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5V6.8L12 3l8 3.8v12.7M8 10h8M8 14h8M10 19.5v-3h4v3"/></svg>
+        </span>
+        <span>student<span class="brand-light">hub</span></span>
+      </a>
+      <div class="side-label">WORKSPACE</div>
+      <a class="nav-item active" href="/">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
+        Dashboard
+      </a>
+      <div class="side-note">
+        <div class="note-art">
+          <div class="art-circle"></div><div class="art-card"><span></span><span></span><span></span></div>
+          <div class="art-star">✦</div>
+        </div>
+        <strong>Organise. Track. Grow.</strong>
+        <p>A simpler way to manage your student directory.</p>
+      </div>
+      <div class="sidebar-bottom"><span class="online-dot"></span> All systems operational</div>
+    </aside>
 
-    <section class="panel">
-      <h2 id="form-title">Add Student</h2>
+    <main class="main-content">
+      <header class="topbar">
+        <div class="breadcrumb">Workspace <span>/</span> <strong>Students</strong></div>
+        <div class="top-right"><span class="today-label">STUDENT DIRECTORY</span></div>
+      </header>
+
+      <section class="welcome">
+        <div class="welcome-copy">
+          <div class="eyebrow"><span></span> YOUR CAMPUS, IN ONE PLACE</div>
+          <h1>Manage your students<br><em>beautifully.</em></h1>
+          <p>Keep every student detail organised, searchable, and up to date.</p>
+        </div>
+        <div class="welcome-visual" aria-hidden="true">
+          <div class="visual-orbit orbit-one"></div><div class="visual-orbit orbit-two"></div>
+          <div class="visual-person person-back"><span></span></div>
+          <div class="visual-person person-front"><span></span></div>
+          <div class="visual-spark spark-one">✦</div><div class="visual-spark spark-two">✧</div>
+          <div class="visual-tag">YOUR PEOPLE, YOUR PROGRESS</div>
+        </div>
+      </section>
+
+      <section class="stats-grid">
+        <article class="stat-card">
+          <div class="stat-icon purple"><svg viewBox="0 0 24 24"><path d="M16 20v-1.5a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4V20M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM17 11a4 4 0 0 0 0-8M18 14.5a4 4 0 0 1 4 4V20"/></svg></div>
+          <div><span class="stat-label">TOTAL STUDENTS</span><strong id="total-count">0</strong><small>Registered in directory</small></div>
+        </article>
+        <button class="stat-card department-card" id="departments-btn" type="button" aria-label="View departments and student counts">
+          <div class="stat-icon peach"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/></svg></div>
+          <div><span class="stat-label">DEPARTMENTS</span><strong id="department-count">0</strong><small>Unique departments · View details</small></div>
+          <span class="card-chevron" aria-hidden="true">›</span>
+        </button>
+      </section>
+
+      <section class="content-card">
+        <div class="section-heading">
+          <div><div class="eyebrow dark-eyebrow">STUDENT DATABASE</div><h2>Student directory</h2><p>View and manage all registered student profiles.</p></div>
+          <button class="primary-button" id="add-new-btn"><span>＋</span> Add student</button>
+        </div>
+        <div class="toolbar">
+          <div class="search-box">
+            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg>
+            <input id="search-input" type="search" placeholder="Search by student name..." autocomplete="off">
+            <kbd>⌕</kbd>
+          </div>
+          <div class="result-count" id="result-count">Showing 0 students</div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>STUDENT</th><th>AGE</th><th>DEPARTMENT</th><th>GENDER</th><th class="actions-head">ACTIONS</th></tr></thead>
+            <tbody id="student-list"><tr><td colspan="5" class="loading-cell">Loading student directory...</td></tr></tbody>
+          </table>
+        </div>
+        <div class="table-footer"><span>StudentHub <b>•</b> Directory overview</span><span id="footer-count">0 records</span></div>
+      </section>
+      <footer class="page-footer">Made for better campus management <span>✦</span></footer>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="modal-backdrop" aria-hidden="true">
+    <section class="student-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <button class="close-modal" id="close-modal" aria-label="Close">×</button>
+      <div class="modal-kicker">STUDENT PROFILE</div>
+      <h2 id="modal-title">Add a student</h2>
+      <p class="modal-subtitle">Fill in the details below to create a student profile.</p>
       <form id="student-form">
         <input type="hidden" id="student-id">
-        <div class="fields">
-          <label>Name<input id="name" required placeholder="Student name"></label>
-          <label>Age<input id="age" type="number" min="1" required placeholder="Age"></label>
-          <label>Course<input id="course" required placeholder="Course"></label>
-          <label>Marks (0–100)<input id="marks" type="number" min="0" max="100" step="0.01" required placeholder="Marks"></label>
+        <label>Full name <span>*</span><input id="name" placeholder="e.g. Aanya Sharma" required maxlength="80"></label>
+        <div class="form-row">
+          <label>Age <span>*</span><input id="age" type="number" min="1" max="120" placeholder="e.g. 20" required></label>
+          <label>Gender <span>*</span><select id="gender" required><option value="">Select gender</option><option>Male</option><option>Female</option><option>Other</option><option>Prefer not to say</option></select></label>
         </div>
-        <div class="actions">
-          <button type="submit" id="save-button">Add Student</button>
-          <button type="button" class="secondary hidden" id="cancel-button">Cancel Edit</button>
-        </div>
+        <label>Department <span>*</span><input id="department" placeholder="e.g. Computer Science" required maxlength="80"></label>
+        <div class="modal-actions"><button type="button" class="cancel-button" id="cancel-modal">Cancel</button><button class="primary-button" id="save-button" type="submit">Save student <span>→</span></button></div>
       </form>
-      <p id="message" role="status"></p>
     </section>
+  </div>
+  <div class="modal-backdrop" id="details-backdrop" aria-hidden="true">
+    <section class="student-modal info-modal" role="dialog" aria-modal="true" aria-labelledby="details-title">
+      <button class="close-modal" data-close="details-backdrop" aria-label="Close">×</button>
+      <div class="modal-kicker">STUDENT DETAILS</div>
+      <h2 id="details-title">Student profile</h2>
+      <p class="modal-subtitle">Complete information for the selected student.</p>
+      <div class="detail-grid" id="student-detail-content"></div>
+      <div class="modal-actions"><button type="button" class="cancel-button" data-close="details-backdrop">Close</button></div>
+    </section>
+  </div>
 
-    <section class="panel">
-      <div class="list-heading">
-        <h2>Student Records</h2>
-        <button type="button" class="secondary" id="refresh-button">Refresh</button>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>ID</th><th>Name</th><th>Age</th><th>Course</th><th>Marks</th><th>Actions</th></tr></thead>
-          <tbody id="student-list"><tr><td colspan="6">Loading students...</td></tr></tbody>
-        </table>
-      </div>
+  <div class="modal-backdrop" id="departments-backdrop" aria-hidden="true">
+    <section class="student-modal info-modal" role="dialog" aria-modal="true" aria-labelledby="departments-title">
+      <button class="close-modal" data-close="departments-backdrop" aria-label="Close">×</button>
+      <div class="modal-kicker">CAMPUS OVERVIEW</div>
+      <h2 id="departments-title">Departments</h2>
+      <p class="modal-subtitle">Student count in each registered department.</p>
+      <div class="department-list" id="department-list"></div>
+      <div class="modal-actions"><button type="button" class="cancel-button" data-close="departments-backdrop">Close</button></div>
     </section>
-  </main>
+  </div>
+
+
+
+  <div class="toast" id="toast" role="status"></div>
   <script>
-    const form = document.getElementById("student-form");
-    const list = document.getElementById("student-list");
-    const message = document.getElementById("message");
-    const idInput = document.getElementById("student-id");
+    const list = document.getElementById('student-list');
+    const form = document.getElementById('student-form');
+    const modal = document.getElementById('modal-backdrop');
+    const searchInput = document.getElementById('search-input');
+    const toast = document.getElementById('toast');
+    let students = [], toastTimer;
 
-    function showMessage(text, error=false) {
-      message.textContent = text;
-      message.className = error ? "error" : "success";
-    }
+    const icons = {
+      view: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.7"/></svg>',
+      edit: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 4 4M4 20l4.2-.9L19 8.3a2.1 2.1 0 0 0-3-3L5.2 16.1 4 20Z"/></svg>',
+      delete: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/></svg>',
+      user: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>'
+    };
 
     async function api(url, options={}) {
-      const response = await fetch(url, {
-        headers: {"Content-Type": "application/json"},
-        ...options
-      });
-      const data = response.status === 204 ? null : await response.json();
-      if (!response.ok) throw new Error(data?.detail || data?.error || "Request failed");
+      const response = await fetch(url, {headers:{'Content-Type':'application/json'}, ...options});
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.detail || 'Something went wrong. Please try again.');
       return data;
     }
-
-    async function loadStudents() {
-      try {
-        const students = await api("/api/students");
-        list.innerHTML = "";
-        if (!students.length) {
-          list.innerHTML = '<tr><td colspan="6">No students added yet.</td></tr>';
-          return;
-        }
-        students.forEach(student => {
-          const row = document.createElement("tr");
-          [student.id, student.name, student.age, student.course, student.marks].forEach(value => {
-            const cell = document.createElement("td");
-            cell.textContent = value;
-            row.appendChild(cell);
-          });
-          const actions = document.createElement("td");
-          const edit = document.createElement("button");
-          edit.textContent = "Edit";
-          edit.className = "small secondary";
-          edit.onclick = () => startEdit(student);
-          const remove = document.createElement("button");
-          remove.textContent = "Delete";
-          remove.className = "small danger";
-          remove.onclick = () => deleteStudent(student.id);
-          actions.append(edit, remove);
-          row.appendChild(actions);
-          list.appendChild(row);
-        });
-      } catch (error) {
-        list.innerHTML = '<tr><td colspan="6">Unable to load students.</td></tr>';
-        showMessage(error.message, true);
+    function notify(message, error=false) {
+      toast.textContent = message;
+      toast.className = 'toast show' + (error ? ' toast-error' : '');
+      clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.className = 'toast', 2800);
+    }
+    function escapeHTML(value) {
+      return String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+    function initials(name) {
+      return name.trim().split(/\s+/).slice(0,2).map(part => part[0]).join('').toUpperCase();
+    }
+    function render() {
+      const query = searchInput.value.trim().toLowerCase();
+      const filtered = students.filter(s => s.name.toLowerCase().includes(query));
+      document.getElementById('total-count').textContent = students.length;
+      const departmentTotal = new Set(students.map(s => s.department.trim().toLowerCase())).size;
+      document.getElementById('department-count').textContent = departmentTotal;
+      document.getElementById('result-count').textContent = `Showing ${filtered.length} of ${students.length} students`;
+      document.getElementById('footer-count').textContent = `${students.length} ${students.length === 1 ? 'record' : 'records'}`;
+      list.innerHTML = '';
+      if (!filtered.length) {
+        const row = document.createElement('tr');
+        row.innerHTML = `<td colspan="5"><div class="empty-state"><div class="empty-icon">⌕</div><strong>${query ? 'Student not found' : 'No students yet'}</strong><p>${query ? 'No student matches that name. Check the spelling and try again.' : 'Add your first student to get started.'}</p></div></td>`;
+        list.appendChild(row); return;
       }
+      filtered.forEach(student => {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td><div class="student-cell"><div class="student-avatar avatar-${student.id % 5}">${escapeHTML(initials(student.name))}</div><div><strong>${escapeHTML(student.name)}</strong><small>Student ID · ${String(student.id).padStart(4,'0')}</small></div></div></td>
+          <td><span class="age-pill">${student.age} yrs</span></td>
+          <td><span class="department-label">${escapeHTML(student.department)}</span></td>
+          <td><span class="gender-label">${escapeHTML(student.gender)}</span></td>
+          <td><div class="row-actions">
+            <button class="icon-button view-button" title="View student details" aria-label="View ${escapeHTML(student.name)}" data-action="view" data-id="${student.id}">${icons.view}</button>
+            <button class="icon-button edit-button" title="Edit student" aria-label="Edit ${escapeHTML(student.name)}" data-action="edit" data-id="${student.id}">${icons.edit}</button>
+            <button class="icon-button delete-button" title="Delete student" aria-label="Delete ${escapeHTML(student.name)}" data-action="delete" data-id="${student.id}">${icons.delete}</button>
+          </div></td>`;
+        list.appendChild(row);
+      });
     }
-
-    function startEdit(student) {
-      idInput.value = student.id;
-      document.getElementById("name").value = student.name;
-      document.getElementById("age").value = student.age;
-      document.getElementById("course").value = student.course;
-      document.getElementById("marks").value = student.marks;
-      document.getElementById("form-title").textContent = "Update Student";
-      document.getElementById("save-button").textContent = "Save Changes";
-      document.getElementById("cancel-button").classList.remove("hidden");
-      window.scrollTo({top: 0, behavior: "smooth"});
+    async function loadStudents() {
+      try { students = await api('/api/students'); render(); }
+      catch (error) { list.innerHTML = '<tr><td colspan="5" class="loading-cell">Could not connect to the student database.</td></tr>'; notify(error.message, true); }
     }
-
-    function resetForm() {
-      form.reset();
-      idInput.value = "";
-      document.getElementById("form-title").textContent = "Add Student";
-      document.getElementById("save-button").textContent = "Add Student";
-      document.getElementById("cancel-button").classList.add("hidden");
+    function openModal(student=null) {
+      form.reset(); document.getElementById('student-id').value = student?.id || '';
+      document.getElementById('modal-title').textContent = student ? 'Edit student' : 'Add a student';
+      document.querySelector('.modal-subtitle').textContent = student ? 'Update this student’s profile details.' : 'Fill in the details below to create a student profile.';
+      if (student) {
+        document.getElementById('name').value = student.name;
+        document.getElementById('age').value = student.age;
+        document.getElementById('department').value = student.department;
+        document.getElementById('gender').value = student.gender;
+      }
+      modal.classList.add('visible'); modal.setAttribute('aria-hidden','false');
+      setTimeout(() => document.getElementById('name').focus(), 80);
     }
-
-    form.addEventListener("submit", async event => {
-      event.preventDefault();
-      const student = {
-        name: document.getElementById("name").value.trim(),
-        age: Number(document.getElementById("age").value),
-        course: document.getElementById("course").value.trim(),
-        marks: Number(document.getElementById("marks").value)
-      };
-      try {
-        if (idInput.value) {
-          await api(`/api/students/${idInput.value}`, {method: "PUT", body: JSON.stringify(student)});
-          showMessage("Student updated successfully.");
-        } else {
-          await api("/api/students", {method: "POST", body: JSON.stringify(student)});
-          showMessage("Student added successfully.");
-        }
-        resetForm();
-        await loadStudents();
-      } catch (error) {
-        showMessage(error.message, true);
+    function closeModal() { modal.classList.remove('visible'); modal.setAttribute('aria-hidden','true'); }
+    function showPanel(id) {
+      const panel = document.getElementById(id);
+      panel.classList.add('visible'); panel.setAttribute('aria-hidden','false');
+    }
+    function hidePanel(id) {
+      const panel = document.getElementById(id);
+      panel.classList.remove('visible'); panel.setAttribute('aria-hidden','true');
+    }
+    function showStudentDetails(student) {
+      const fields = [
+        ['Student ID', String(student.id).padStart(4, '0')],
+        ['Full name', student.name],
+        ['Age', `${student.age} years`],
+        ['Department', student.department],
+        ['Gender', student.gender]
+      ];
+      document.getElementById('student-detail-content').innerHTML = fields.map(([label, value]) =>
+        `<div class="detail-item"><span>${escapeHTML(label)}</span><strong>${escapeHTML(value)}</strong></div>`
+      ).join('');
+      showPanel('details-backdrop');
+    }
+    function showDepartments() {
+      const counts = new Map();
+      students.forEach(student => {
+        const name = student.department.trim();
+        const key = name.toLocaleLowerCase();
+        const current = counts.get(key) || { name, count: 0 };
+        current.count += 1;
+        counts.set(key, current);
+      });
+      const departments = [...counts.values()].sort((a,b) => a.name.localeCompare(b.name));
+      const target = document.getElementById('department-list');
+      target.innerHTML = departments.length ? departments.map(dept =>
+        `<div class="department-row"><div><strong>${escapeHTML(dept.name)}</strong><small>Department</small></div><span class="department-count-pill">${dept.count} ${dept.count === 1 ? 'student' : 'students'}</span></div>`
+      ).join('') : '<div class="empty-state"><strong>No departments yet</strong><p>Add a student to see department details.</p></div>';
+      showPanel('departments-backdrop');
+    }
+    document.getElementById('departments-btn').addEventListener('click', showDepartments);
+    document.querySelectorAll('[data-close]').forEach(button => {
+      button.addEventListener('click', () => hidePanel(button.dataset.close));
+    });
+    ['details-backdrop','departments-backdrop'].forEach(id => {
+      const panel = document.getElementById(id);
+      panel.addEventListener('click', event => { if (event.target === panel) hidePanel(id); });
+    });
+    document.getElementById('add-new-btn').addEventListener('click', () => openModal());
+    document.getElementById('close-modal').addEventListener('click', closeModal);
+    document.getElementById('cancel-modal').addEventListener('click', closeModal);
+    modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        closeModal();
+        ['details-backdrop','departments-backdrop'].forEach(hidePanel);
       }
     });
+    searchInput.addEventListener('input', render);
 
-    async function deleteStudent(id) {
-      if (!confirm("Delete this student record?")) return;
-      try {
-        await api(`/api/students/${id}`, {method: "DELETE"});
-        showMessage("Student deleted successfully.");
-        await loadStudents();
-      } catch (error) {
-        showMessage(error.message, true);
+    list.addEventListener('click', async e => {
+      const button = e.target.closest('button[data-action]'); if (!button) return;
+      const student = students.find(s => s.id === Number(button.dataset.id)); if (!student) return;
+      if (button.dataset.action === 'view') showStudentDetails(student);
+      else if (button.dataset.action === 'edit') openModal(student);
+      else if (button.dataset.action === 'delete' && confirm(`Delete ${student.name} from the student directory?`)) {
+        try { await api(`/api/students/${student.id}`, {method:'DELETE'}); notify('Student deleted successfully.'); await loadStudents(); }
+        catch (error) { notify(error.message, true); }
       }
-    }
-
-    document.getElementById("cancel-button").addEventListener("click", resetForm);
-    document.getElementById("refresh-button").addEventListener("click", loadStudents);
+    });
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      const id = document.getElementById('student-id').value;
+      const payload = {
+        name: document.getElementById('name').value.trim(),
+        age: Number(document.getElementById('age').value),
+        department: document.getElementById('department').value.trim(),
+        gender: document.getElementById('gender').value
+      };
+      try {
+        await api(id ? `/api/students/${id}` : '/api/students', {method:id ? 'PUT' : 'POST', body:JSON.stringify(payload)});
+        closeModal(); notify(id ? 'Student details updated.' : 'New student added.'); await loadStudents();
+      } catch (error) { notify(error.message, true); }
+    });
     loadStudents();
   </script>
 </body>
